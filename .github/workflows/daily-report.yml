@@ -1,0 +1,45 @@
+name: Product Hunt Daily Report
+
+on:
+  schedule:
+    # 每天北京时间晚上 9:00 执行 (UTC 13:00)
+    - cron: '0 13 * * *'
+  workflow_dispatch:  # 允许手动触发
+
+jobs:
+  send-report:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Product Hunt report script
+        env:
+          AGENT_WORKER_BASE_URL: ${{ secrets.AGENT_WORKER_BASE_URL }}
+          AGENT_WORKER_SECRET: ${{ secrets.AGENT_WORKER_SECRET }}
+          CAPY_USER_EMAIL_ALIAS: ${{ secrets.CAPY_USER_EMAIL_ALIAS }}
+          RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
+          FLY_APP_NAME: 'github-actions-producthunt'
+        run: |
+          python producthunt_daily_report.py
+
+      - name: Report status
+        if: always()
+        run: |
+          if [ $? -eq 0 ]; then
+            echo "✓ Daily report sent successfully!"
+          else
+            echo "✗ Failed to send daily report"
+            exit 1
+          fi
